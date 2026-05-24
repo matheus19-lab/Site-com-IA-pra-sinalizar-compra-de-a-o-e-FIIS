@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InvestIA — Análise de Ações com IA</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:      #0a0d12;
+  --bg2:     #111620;
+  --bg3:     #181e2a;
+  --border:  rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.15);
+  --text:    #e8eaf0;
+  --muted:   #7a8494;
+  --accent:  #4ade80;
+  --cyan:    #22d3ee;
+  --danger:  #f87171;
+  --warning: #fbbf24;
+  --r:       10px;
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  font-size: 14px;
+  min-height: 100vh;
+  line-height: 1.6;
+}
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 4px; }
+
+/* ── Header ── */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 32px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(10,13,18,0.96);
+  backdrop-filter: blur(10px);
+  position: sticky; top: 0; z-index: 100;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.logo {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 18px; font-weight: 700; letter-spacing: -.4px;
+  text-decoration: none; color: var(--text);
+}
+.logo-icon {
+  width: 30px; height: 30px;
+  background: linear-gradient(135deg, var(--accent), var(--cyan));
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px;
+}
+.logo-desc {
+  font-size: 11px; color: var(--muted);
+  font-family: 'IBM Plex Mono', monospace;
+  letter-spacing: 1px; font-weight: 400;
+}
+
+.nav-tabs {
+  display: flex; gap: 3px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 12px; padding: 4px;
+}
+.nav-tab {
+  padding: 7px 18px; border-radius: 9px; cursor: pointer;
+  font-size: 13px; font-weight: 600; color: var(--muted);
+  transition: all .16s; border: none; background: none;
+  font-family: 'Syne', sans-serif;
+}
+.nav-tab.active {
+  background: var(--bg2); color: var(--text);
+  border: 1px solid var(--border2);
+}
+
+.status-pill {
+  display: flex; align-items: center; gap: 7px;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 20px; padding: 5px 12px;
+  font-size: 11px; font-family: 'IBM Plex Mono', monospace;
+  color: var(--muted);
+}
+.sdot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--muted); flex-shrink: 0;
+  transition: background .3s, box-shadow .3s;
+}
+.sdot.on  { background: var(--accent); box-shadow: 0 0 7px var(--accent); animation: blink 2.5s infinite; }
+.sdot.off { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.35} }
+
+/* ── Tape ── */
+.tape-wrap {
+  overflow: hidden;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  padding: 7px 0;
+}
+.tape-inner {
+  display: flex; gap: 48px;
+  animation: tape 35s linear infinite;
+  white-space: nowrap; width: max-content;
+}
+@keyframes tape { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+.ti {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px; color: var(--muted);
+  display: flex; align-items: center; gap: 8px;
+}
+.ti b { color: var(--text); font-weight: 500; }
+.ti .up   { color: var(--accent); }
+.ti .dn   { color: var(--danger); }
+
+/* ── Main ── */
+main { max-width: 960px; margin: 0 auto; padding: 36px 32px 60px; }
+
+/* ── Search ── */
+.eyebrow {
+  font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--muted); font-family: 'IBM Plex Mono', monospace; margin-bottom: 10px;
+}
+.search-row { display: flex; gap: 10px; margin-bottom: 12px; }
+.search-input {
+  flex: 1; background: var(--bg2);
+  border: 1px solid var(--border2); border-radius: var(--r);
+  padding: 13px 20px; color: var(--text);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 18px; letter-spacing: 3px; text-transform: uppercase; outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+.search-input::placeholder {
+  color: var(--muted); text-transform: none;
+  letter-spacing: 0; font-size: 14px;
+}
+.search-input:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(34,211,238,0.08);
+}
+.btn-analyze {
+  padding: 13px 26px; background: var(--accent);
+  border: none; border-radius: var(--r);
+  color: #061a0d; font-family: 'Syne', sans-serif;
+  font-size: 14px; font-weight: 700; cursor: pointer;
+  transition: opacity .15s, transform .1s; white-space: nowrap;
+}
+.btn-analyze:hover:not(:disabled) { opacity: .85; }
+.btn-analyze:active:not(:disabled) { transform: scale(.97); }
+.btn-analyze:disabled { opacity: .4; cursor: not-allowed; }
+
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 32px; }
+.chip {
+  padding: 4px 13px; background: var(--bg3);
+  border: 1px solid var(--border); border-radius: 20px;
+  font-size: 11px; font-family: 'IBM Plex Mono', monospace;
+  color: var(--muted); cursor: pointer; transition: all .14s;
+  letter-spacing: .5px;
+}
+.chip:hover { border-color: var(--cyan); color: var(--cyan); }
+
+/* ── Loading ── */
+.loading-bar {
+  height: 2px; margin-bottom: 20px;
+  background: linear-gradient(90deg, transparent, var(--accent), var(--cyan), transparent);
+  background-size: 200%; border-radius: 2px;
+  animation: lbar 1.2s ease-in-out infinite;
+}
+@keyframes lbar { 0%{background-position:200%} 100%{background-position:-200%} }
+.loading-text {
+  font-size: 12px; color: var(--muted);
+  font-family: 'IBM Plex Mono', monospace; margin-bottom: 24px;
+  display: flex; align-items: center; gap: 8px;
+}
+.spinner {
+  width: 12px; height: 12px;
+  border: 2px solid var(--border2); border-top-color: var(--cyan);
+  border-radius: 50%; animation: spin .8s linear infinite; flex-shrink: 0;
+}
+@keyframes spin { to{transform:rotate(360deg)} }
+
+/* ── Error ── */
+.error-box {
+  background: rgba(248,113,113,0.06);
+  border: 1px solid rgba(248,113,113,0.25);
+  border-radius: var(--r); padding: 16px 20px;
+  margin-bottom: 24px; display: flex; gap: 12px;
+}
+.err-title { font-size: 14px; font-weight: 600; color: var(--danger); margin-bottom: 3px; }
+.err-msg   { font-size: 12px; color: var(--muted); font-family: 'IBM Plex Mono', monospace; }
+
+/* ── Result header ── */
+.result-header {
+  display: flex; align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 24px; gap: 16px; flex-wrap: wrap;
+  padding-bottom: 20px; border-bottom: 1px solid var(--border);
+}
+.res-ticker-big {
+  font-size: 32px; font-weight: 700;
+  font-family: 'IBM Plex Mono', monospace;
+  letter-spacing: 2px; line-height: 1;
+}
+.res-company { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.res-time    { color: var(--muted); font-size: 10px; font-family: 'IBM Plex Mono', monospace; margin-top: 4px; opacity: .6; }
+
+.trend-badge {
+  padding: 10px 20px; border-radius: var(--r);
+  font-size: 15px; font-weight: 700; letter-spacing: 2px;
+  font-family: 'IBM Plex Mono', monospace; flex-shrink: 0;
+}
+.trend-ALTA   { background: rgba(74,222,128,0.1); color: var(--accent);  border: 1px solid rgba(74,222,128,0.22); }
+.trend-NEUTRA { background: rgba(251,191,36,0.08); color: var(--warning); border: 1px solid rgba(251,191,36,0.2); }
+.trend-BAIXA  { background: rgba(248,113,113,0.1); color: var(--danger);  border: 1px solid rgba(248,113,113,0.22); }
+
+/* ── Stats ── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px; margin-bottom: 24px;
+}
+.stat-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 16px;
+}
+.stat-lbl {
+  font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 8px;
+  font-family: 'IBM Plex Mono', monospace;
+}
+.stat-val {
+  font-size: 24px; font-weight: 700;
+  font-family: 'IBM Plex Mono', monospace; line-height: 1;
+}
+.cpos { color: var(--accent); }
+.cneg { color: var(--danger); }
+.cneu { color: var(--warning); }
+.cgray { color: var(--text); }
+
+/* ── Two-col section ── */
+.two-col {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 16px; margin-bottom: 24px;
+}
+@media (max-width: 640px) { .two-col { grid-template-columns: 1fr; } }
+
+/* ── Gauge ── */
+.gauge-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+}
+.gauge-wrap { position: relative; width: 160px; height: 90px; }
+.gauge-num {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  text-align: center;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 22px; font-weight: 500;
+}
+.gauge-lbl-text {
+  font-size: 20px; font-weight: 700; text-align: center; line-height: 1;
+}
+.conf-wrap { width: 100%; }
+.conf-title {
+  font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--muted); font-family: 'IBM Plex Mono', monospace;
+  margin-bottom: 5px; display: flex; justify-content: space-between;
+}
+.conf-bg {
+  height: 4px; background: var(--bg3); border-radius: 4px; overflow: hidden;
+}
+.conf-fill {
+  height: 100%; border-radius: 4px; background: var(--cyan);
+  transition: width .7s cubic-bezier(.4,0,.2,1);
+}
+
+/* ── Info card ── */
+.info-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 20px;
+}
+.info-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 0; border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.info-row:last-child { border-bottom: none; padding-bottom: 0; }
+.info-key { color: var(--muted); }
+.info-val { font-family: 'IBM Plex Mono', monospace; font-weight: 500; }
+
+/* ── Section header ── */
+.sec-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 14px;
+}
+.sec-title {
+  font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--muted); font-family: 'IBM Plex Mono', monospace;
+}
+.day-btns { display: flex; gap: 4px; }
+.day-btn {
+  padding: 3px 10px; border-radius: 6px; font-size: 11px;
+  font-family: 'IBM Plex Mono', monospace;
+  border: 1px solid var(--border); background: none;
+  color: var(--muted); cursor: pointer; transition: all .14s;
+}
+.day-btn.active, .day-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+
+/* ── Chart ── */
+.chart-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 20px 24px; margin-bottom: 24px;
+}
+.chart-box { height: 210px; }
+.chart-summary {
+  display: flex; gap: 20px; flex-wrap: wrap; margin-top: 14px;
+  padding-top: 14px; border-top: 1px solid var(--border);
+}
+.cs-item { font-size: 12px; color: var(--muted); }
+.cs-item span { color: var(--text); font-family: 'IBM Plex Mono', monospace; font-weight: 500; }
+.chart-err { text-align: center; color: var(--muted); font-size: 13px; padding: 24px 0; }
+
+/* ── News ── */
+.news-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 32px; }
+.news-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 14px 16px;
+  display: flex; gap: 12px; align-items: flex-start;
+  transition: border-color .14s; text-decoration: none; color: inherit;
+  cursor: pointer;
+}
+.news-card:hover { border-color: var(--border2); }
+.news-bar {
+  width: 3px; flex-shrink: 0;
+  border-radius: 3px; align-self: stretch; min-height: 36px;
+}
+.bar-pos { background: var(--accent); }
+.bar-neg { background: var(--danger); }
+.bar-neu { background: var(--muted); }
+.news-body { flex: 1; min-width: 0; }
+.news-title {
+  font-size: 14px; font-weight: 500; line-height: 1.4;
+  margin-bottom: 5px;
+  display: -webkit-box; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical; overflow: hidden;
+}
+.news-meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.news-src  { font-size: 11px; color: var(--muted); }
+.news-score-pill {
+  font-size: 11px; font-family: 'IBM Plex Mono', monospace;
+  padding: 1px 7px; border-radius: 4px;
+}
+.pill-pos { background: rgba(74,222,128,0.1);  color: var(--accent); }
+.pill-neg { background: rgba(248,113,113,0.1); color: var(--danger); }
+.pill-neu { background: rgba(251,191,36,0.08); color: var(--warning); }
+.news-date { font-size: 11px; color: var(--muted); margin-left: auto; }
+
+/* ── History ── */
+.hist-wrap {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--r); overflow: hidden;
+}
+.hist-table { width: 100%; border-collapse: collapse; }
+.hist-table th {
+  font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--muted); font-family: 'IBM Plex Mono', monospace;
+  font-weight: 400; padding: 10px 16px; text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.hist-table td {
+  padding: 12px 16px; border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.hist-table tr:last-child td { border-bottom: none; }
+.hist-table tbody tr:hover td { background: rgba(255,255,255,.02); }
+.ticker-pill {
+  display: inline-block; background: var(--bg3);
+  border: 1px solid var(--border); border-radius: 6px;
+  padding: 2px 10px; font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px; font-weight: 500; cursor: pointer; transition: all .14s;
+}
+.ticker-pill:hover { border-color: var(--cyan); color: var(--cyan); }
+.del-btn {
+  background: none; border: 1px solid rgba(248,113,113,0.25);
+  color: var(--danger); border-radius: 5px;
+  padding: 3px 10px; font-size: 11px; cursor: pointer; transition: all .14s;
+}
+.del-btn:hover { background: rgba(248,113,113,0.1); }
+
+/* ── Stats ── */
+.hist-stats {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px; margin-bottom: 24px;
+}
+
+/* ── Utilities ── */
+.hidden { display: none !important; }
+.sec-gap { margin-bottom: 24px; }
+.divider { height: 1px; background: var(--border); margin: 28px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">📈</div>
+    <div>
+      InvestIA
+      <div class="logo-desc">B3 · NLP · VADER</div>
+    </div>
+  </div>
+
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="goTab('analyze')">Analisar</button>
+    <button class="nav-tab" onclick="goTab('history')">Histórico</button>
+  </div>
+
+  <div class="status-pill">
+    <div class="sdot" id="sdot"></div>
+    <span id="status-txt">verificando...</span>
+  </div>
+</header>
+
+<!-- Ticker tape -->
+<div class="tape-wrap">
+  <div class="tape-inner" id="tape"></div>
+</div>
+
+<main>
+
+  <!-- ══════════ TAB: ANALYZE ══════════ -->
+  <div id="tab-analyze">
+
+    <div class="sec-gap">
+      <div class="eyebrow">Ticker da ação ou FII</div>
+      <div class="search-row">
+        <input id="ticker-input" class="search-input" type="text"
+               placeholder="Ex: PETR4, MXRF11, VALE3..." maxlength="8" />
+        <button id="btn-go" class="btn-analyze" onclick="doAnalyze()">Analisar →</button>
+      </div>
+      <div class="chips">
+        <span class="chip" onclick="qs('PETR4')">PETR4</span>
+        <span class="chip" onclick="qs('VALE3')">VALE3</span>
+        <span class="chip" onclick="qs('ITUB4')">ITUB4</span>
+        <span class="chip" onclick="qs('BBAS3')">BBAS3</span>
+        <span class="chip" onclick="qs('WEGE3')">WEGE3</span>
+        <span class="chip" onclick="qs('RENT3')">RENT3</span>
+        <span class="chip" onclick="qs('MXRF11')">MXRF11</span>
+        <span class="chip" onclick="qs('HGLG11')">HGLG11</span>
+        <span class="chip" onclick="qs('XPML11')">XPML11</span>
+        <span class="chip" onclick="qs('KNRI11')">KNRI11</span>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div id="loading-wrap" class="hidden">
+      <div class="loading-bar"></div>
+      <div class="loading-text">
+        <div class="spinner"></div>
+        <span id="loading-msg">Buscando notícias e analisando sentimento...</span>
+      </div>
+    </div>
+
+    <!-- Error -->
+    <div id="error-wrap" class="error-box hidden">
+      <div style="font-size:18px;flex-shrink:0">⚠</div>
+      <div>
+        <div class="err-title" id="err-title">Erro</div>
+        <div class="err-msg" id="err-msg"></div>
+      </div>
+    </div>
+
+    <!-- Result -->
+    <div id="result-wrap" class="hidden">
+
+      <!-- Result header -->
+      <div class="result-header">
+        <div>
+          <div class="res-ticker-big" id="r-ticker">—</div>
+          <div class="res-company" id="r-company"></div>
+          <div class="res-time" id="r-time"></div>
+        </div>
+        <div class="trend-badge" id="r-trend">—</div>
+      </div>
+
+      <!-- Stats row -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-lbl">Score VADER</div>
+          <div class="stat-val" id="r-score">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl">Notícias</div>
+          <div class="stat-val cgray" id="r-count">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl">Positivas</div>
+          <div class="stat-val cpos" id="r-pos">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl">Negativas</div>
+          <div class="stat-val cneg" id="r-neg">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl">Neutras</div>
+          <div class="stat-val cneu" id="r-neu">—</div>
+        </div>
+      </div>
+
+      <!-- Gauge + Info -->
+      <div class="two-col">
+        <div class="gauge-card">
+          <div class="gauge-wrap">
+            <canvas id="gauge-cv" width="160" height="90"></canvas>
+            <div class="gauge-num" id="gauge-num">0.00</div>
+          </div>
+          <div class="gauge-lbl-text" id="gauge-lbl">NEUTRO</div>
+          <div class="conf-wrap">
+            <div class="conf-title">
+              <span>Confiança</span>
+              <span id="conf-pct">0%</span>
+            </div>
+            <div class="conf-bg"><div class="conf-fill" id="conf-fill" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div class="info-card" id="info-card">
+          <div class="info-row"><span class="info-key">Preço atual</span><span class="info-val" id="inf-price">—</span></div>
+          <div class="info-row"><span class="info-key">Var. dia</span><span class="info-val" id="inf-chg">—</span></div>
+          <div class="info-row"><span class="info-key">Máx. 52s</span><span class="info-val" id="inf-hi">—</span></div>
+          <div class="info-row"><span class="info-key">Mín. 52s</span><span class="info-val" id="inf-lo">—</span></div>
+          <div class="info-row"><span class="info-key">Volume</span><span class="info-val" id="inf-vol">—</span></div>
+          <div class="info-row"><span class="info-key">Div. Yield</span><span class="info-val" id="inf-dy">—</span></div>
+          <div class="info-row"><span class="info-key">P/L</span><span class="info-val" id="inf-pe">—</span></div>
+        </div>
+      </div>
+
+      <!-- Price Chart -->
+      <div class="chart-card">
+        <div class="sec-header">
+          <div class="sec-title">Preços históricos (B3)</div>
+          <div class="day-btns">
+            <button class="day-btn active" onclick="loadChart(30,this)">30d</button>
+            <button class="day-btn" onclick="loadChart(60,this)">60d</button>
+            <button class="day-btn" onclick="loadChart(90,this)">90d</button>
+            <button class="day-btn" onclick="loadChart(180,this)">180d</button>
+          </div>
+        </div>
+        <div class="chart-box"><canvas id="price-cv"></canvas></div>
+        <div class="chart-summary" id="chart-summary"></div>
+      </div>
+
+      <!-- News -->
+      <div class="sec-header">
+        <div class="sec-title">Notícias recentes analisadas</div>
+        <div id="news-count-lbl" style="font-size:12px;color:var(--muted);font-family:'IBM Plex Mono',monospace;"></div>
+      </div>
+      <div class="news-list" id="news-list"></div>
+
+    </div>
+  </div>
+
+  <!-- ══════════ TAB: HISTORY ══════════ -->
+  <div id="tab-history" class="hidden">
+
+    <div class="hist-stats" id="hist-stats"></div>
+
+    <div class="sec-header">
+      <div class="sec-title">Análises realizadas</div>
+      <button class="day-btn" onclick="loadHistory()">↻ Atualizar</button>
+    </div>
+
+    <div class="hist-wrap">
+      <table class="hist-table">
+        <thead>
+          <tr>
+            <th>Ticker</th>
+            <th>Score</th>
+            <th>Sentimento</th>
+            <th>Tendência</th>
+            <th>Notícias</th>
+            <th>Data</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="hist-body">
+          <tr><td colspan="7" style="color:var(--muted);text-align:center;padding:40px">Carregando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<script>
+const API = '';
+let currentTicker = '';
+let priceChart = null;
+let isLoading = false;
+
+/* ─── TAB NAV ─── */
+function goTab(t) {
+  ['analyze','history'].forEach(id => {
+    document.getElementById('tab-'+id).classList.toggle('hidden', id !== t);
+  });
+  document.querySelectorAll('.nav-tab').forEach((b,i) =>
+    b.classList.toggle('active', (i===0) === (t==='analyze'))
+  );
+  if (t === 'history') loadHistory();
+}
+
+/* ─── QUICK SEARCH ─── */
+function qs(ticker) {
+  if (isLoading) return;
+  document.getElementById('ticker-input').value = ticker;
+  doAnalyze();
+}
+
+/* ─── INPUT ENTER ─── */
+document.getElementById('ticker-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doAnalyze();
+});
+
+/* ─── ANALYZE ─── */
+async function doAnalyze() {
+  if (isLoading) return;
+  const ticker = document.getElementById('ticker-input').value.trim().toUpperCase();
+  if (!ticker) return;
+  currentTicker = ticker;
+
+  setLoading(true);
+  hideError();
+  document.getElementById('result-wrap').classList.add('hidden');
+
+  const msgs = [
+    'Buscando notícias no Google News...',
+    'Aplicando VADER NLP com léxico BR...',
+    'Calculando score composto...',
+    'Buscando cotações na B3...',
+  ];
+  let mi = 0;
+  const interval = setInterval(() => {
+    document.getElementById('loading-msg').textContent = msgs[++mi % msgs.length];
+  }, 1400);
+
+  try {
+    const [analysisRes, infoRes] = await Promise.all([
+      fetch(`${API}/api/analyze`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ticker, news_limit: 10 })
+      }),
+      fetch(`${API}/api/stock/${ticker}/info`).catch(() => null)
+    ]);
+
+    clearInterval(interval);
+    const data = await analysisRes.json();
+    if (!analysisRes.ok) throw new Error(data.error || 'Erro na análise');
+
+    const info = infoRes && infoRes.ok ? await infoRes.json() : null;
+    renderResult(data, info);
+    loadChart(30, document.querySelector('.day-btn'));
+  } catch(e) {
+    clearInterval(interval);
+    showError('Não foi possível analisar', e.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
+/* ─── RENDER ─── */
+function renderResult(data, info) {
+  // Header
+  document.getElementById('r-ticker').textContent = data.ticker;
+  document.getElementById('r-company').textContent = data.company_name || '';
+  document.getElementById('r-time').textContent = 'Analisado em ' + new Date().toLocaleString('pt-BR');
+
+  const trend = data.trend || 'NEUTRA';
+  const el = document.getElementById('r-trend');
+  el.textContent = trend === 'ALTA' ? '↑ ALTA' : trend === 'BAIXA' ? '↓ BAIXA' : '→ NEUTRA';
+  el.className = 'trend-badge trend-' + trend;
+
+  // Stats
+  const s = data.score || 0;
+  const sv = document.getElementById('r-score');
+  sv.textContent = s.toFixed(4);
+  sv.className = 'stat-val ' + (s >= 0.05 ? 'cpos' : s <= -0.05 ? 'cneg' : 'cneu');
+  setText('r-count', data.news_count || 0);
+  setText('r-pos', data.positive || 0);
+  setText('r-neg', data.negative || 0);
+  setText('r-neu', data.neutral || 0);
+  document.getElementById('news-count-lbl').textContent = (data.news_count || 0) + ' notícias';
+
+  // Gauge
+  drawGauge(s);
+  const gl = document.getElementById('gauge-lbl');
+  gl.textContent = data.label || 'NEUTRO';
+  gl.style.color = s >= 0.05 ? 'var(--accent)' : s <= -0.05 ? 'var(--danger)' : 'var(--warning)';
+  const conf = Math.round((data.confidence || 0) * 100);
+  setText('conf-pct', conf + '%');
+  document.getElementById('conf-fill').style.width = conf + '%';
+
+  // Info card
+  if (info && !info.error) {
+    const p = info.current_price;
+    const prev = info.previous_close;
+    const chgPct = p && prev ? ((p - prev) / prev * 100) : null;
+    setText('inf-price', p ? 'R$ ' + p.toFixed(2) : '—');
+    const chgEl = document.getElementById('inf-chg');
+    if (chgPct !== null) {
+      chgEl.textContent = (chgPct >= 0 ? '+' : '') + chgPct.toFixed(2) + '%';
+      chgEl.style.color = chgPct >= 0 ? 'var(--accent)' : 'var(--danger)';
+    } else { chgEl.textContent = '—'; }
+    setText('inf-hi',  info.fifty_two_week_high  ? 'R$ ' + info.fifty_two_week_high.toFixed(2)  : '—');
+    setText('inf-lo',  info.fifty_two_week_low   ? 'R$ ' + info.fifty_two_week_low.toFixed(2)   : '—');
+    setText('inf-vol', info.volume               ? fmtNum(info.volume)                          : '—');
+    setText('inf-dy',  info.dividend_yield       ? (info.dividend_yield*100).toFixed(2) + '%'   : '—');
+    setText('inf-pe',  info.pe_ratio             ? info.pe_ratio.toFixed(1)                     : '—');
+  }
+
+  // News
+  renderNews(data.news || []);
+
+  document.getElementById('result-wrap').classList.remove('hidden');
+  document.getElementById('result-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  // Keep button disabled for a moment to prevent accidental double-clicks
+  setTimeout(() => {
+    if (!isLoading) document.getElementById('btn-go').disabled = false;
+  }, 1000);
+}
+
+/* ─── GAUGE ─── */
+function drawGauge(score) {
+  const cv = document.getElementById('gauge-cv');
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, 160, 90);
+  const cx = 80, cy = 85, r = 64;
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, Math.PI, 0);
+  ctx.lineWidth = 10; ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+  ctx.stroke();
+
+  const norm = (Math.max(-1, Math.min(1, score)) + 1) / 2;
+  const endAngle = Math.PI + norm * Math.PI;
+  const color = score >= 0.05 ? '#4ade80' : score <= -0.05 ? '#f87171' : '#fbbf24';
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, Math.PI, endAngle);
+  ctx.strokeStyle = color; ctx.stroke();
+
+  const numEl = document.getElementById('gauge-num');
+  numEl.textContent = score.toFixed(2);
+  numEl.style.color = color;
+}
+
+/* ─── CHART ─── */
+async function loadChart(days, btn) {
+  if (!currentTicker) return;
+  document.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+
+  try {
+    const res = await fetch(`${API}/api/stock/${currentTicker}?days=${days}`);
+    const data = await res.json();
+    if (data.error || !data.prices?.length) {
+      document.getElementById('chart-summary').innerHTML =
+        `<div class="chart-err">Dados de preço indisponíveis para ${currentTicker}</div>`;
+      return;
+    }
+    paintChart(data);
+  } catch {
+    document.getElementById('chart-summary').innerHTML =
+      `<div class="chart-err">Erro ao carregar preços do backend</div>`;
+  }
+}
+
+function paintChart(data) {
+  const prices = data.prices;
+  const labels = prices.map(p => {
+    const d = new Date(p.date + 'T00:00:00');
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  });
+  const closes = prices.map(p => p.close);
+  const isUp = closes.at(-1) >= closes[0];
+  const color = isUp ? '#4ade80' : '#f87171';
+
+  if (priceChart) priceChart.destroy();
+  const ctx = document.getElementById('price-cv').getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 0, 210);
+  grad.addColorStop(0, isUp ? 'rgba(74,222,128,.18)' : 'rgba(248,113,113,.18)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+
+  priceChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        data: closes,
+        borderColor: color,
+        backgroundColor: grad,
+        borderWidth: 1.8,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        fill: true,
+        tension: 0.3,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { intersect: false, mode: 'index' },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: { label: c => 'R$ ' + c.parsed.y.toFixed(2) },
+          backgroundColor: '#181e2a',
+          borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
+          titleColor: '#e8eaf0', bodyColor: '#7a8494', padding: 10,
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(255,255,255,0.04)' },
+          ticks: { color: '#7a8494', font: { size: 10, family: 'IBM Plex Mono' }, maxTicksLimit: 7 }
+        },
+        y: {
+          grid: { color: 'rgba(255,255,255,0.04)' },
+          ticks: { color: '#7a8494', font: { size: 10, family: 'IBM Plex Mono' }, callback: v => 'R$' + v.toFixed(2) }
+        }
+      }
+    }
+  });
+
+  if (data.summary) {
+    const s = data.summary;
+    const chg = s.change_pct;
+    const cc = chg >= 0 ? 'var(--accent)' : 'var(--danger)';
+    document.getElementById('chart-summary').innerHTML = `
+      <div class="cs-item">Último fechamento <span>R$ ${s.end_price.toFixed(2)}</span></div>
+      <div class="cs-item">Variação período <span style="color:${cc}">${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%</span></div>
+      <div class="cs-item">Máxima <span>R$ ${s.high.toFixed(2)}</span></div>
+      <div class="cs-item">Mínima <span>R$ ${s.low.toFixed(2)}</span></div>
+      <div class="cs-item">Pregões <span>${s.data_points}</span></div>
+    `;
+  }
+}
+
+/* ─── NEWS ─── */
+function renderNews(news) {
+  const list = document.getElementById('news-list');
+  if (!news.length) {
+    list.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:20px 0">Nenhuma notícia disponível.</div>';
+    return;
+  }
+  list.innerHTML = news.map(n => {
+    const s = n.score || 0;
+    const barCls = s >= 0.05 ? 'bar-pos' : s <= -0.05 ? 'bar-neg' : 'bar-neu';
+    const pillCls = s >= 0.05 ? 'pill-pos' : s <= -0.05 ? 'pill-neg' : 'pill-neu';
+    const date = n.published ? new Date(n.published).toLocaleDateString('pt-BR') : '';
+    const scoreStr = (s >= 0 ? '+' : '') + s.toFixed(3);
+    return `
+      <a class="news-card" href="${esc(n.url || '#')}" target="_blank" rel="noopener noreferrer">
+        <div class="news-bar ${barCls}"></div>
+        <div class="news-body">
+          <div class="news-title">${esc(n.title)}</div>
+          <div class="news-meta">
+            <span class="news-src">${esc(n.source)}</span>
+            <span class="news-score-pill ${pillCls} mono">${scoreStr}</span>
+            ${date ? `<span class="news-date">${date}</span>` : ''}
+          </div>
+        </div>
+      </a>`;
+  }).join('');
+}
+
+/* ─── HISTORY ─── */
+async function loadHistory() {
+  const tbody = document.getElementById('hist-body');
+  tbody.innerHTML = `<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:40px">Carregando...</td></tr>`;
+
+  try {
+    const [rowsRes, statsRes] = await Promise.all([
+      fetch(`${API}/api/history?limit=50`),
+      fetch(`${API}/api/history/stats`)
+    ]);
+    const rows = await rowsRes.json();
+    const stats = statsRes.ok ? await statsRes.json() : null;
+
+    if (stats) renderHistStats(stats);
+
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:40px">Nenhuma análise registrada ainda.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = rows.map(r => {
+      const s = r.score || 0;
+      const sc = s >= 0.05 ? 'cpos' : s <= -0.05 ? 'cneg' : 'cneu';
+      const tc = r.trend === 'ALTA' ? 'var(--accent)' : r.trend === 'BAIXA' ? 'var(--danger)' : 'var(--warning)';
+      const dateStr = new Date(r.created_at).toLocaleString('pt-BR');
+      const scoreStr = (s >= 0 ? '+' : '') + s.toFixed(4);
+      return `<tr>
+        <td><span class="ticker-pill" onclick="jumpTo('${r.ticker}')">${r.ticker}</span></td>
+        <td class="mono ${sc}" style="font-size:13px">${scoreStr}</td>
+        <td style="font-size:13px">${r.label || '—'}</td>
+        <td style="color:${tc};font-weight:600;font-size:13px">${r.trend || '—'}</td>
+        <td class="mono" style="color:var(--muted);font-size:12px">${r.news_count}</td>
+        <td style="color:var(--muted);font-size:11px;font-family:'IBM Plex Mono',monospace">${dateStr}</td>
+        <td><button class="del-btn" onclick="delRow(${r.id}, this)">✕</button></td>
+      </tr>`;
+    }).join('');
+  } catch(e) {
+    tbody.innerHTML = `<tr><td colspan="7" style="color:var(--danger);text-align:center;padding:40px">Erro ao conectar no backend (${e.message})</td></tr>`;
+  }
+}
+
+function renderHistStats(s) {
+  const dist = s.label_distribution || {};
+  document.getElementById('hist-stats').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-lbl">Total Análises</div>
+      <div class="stat-val cgray">${s.total_analyses || 0}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-lbl">Score Médio</div>
+      <div class="stat-val ${(s.average_score||0) >= 0.05 ? 'cpos' : (s.average_score||0) <= -0.05 ? 'cneg' : 'cneu'}">${(s.average_score||0).toFixed(3)}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-lbl">Positivos</div>
+      <div class="stat-val cpos">${dist.POSITIVO || 0}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-lbl">Negativos</div>
+      <div class="stat-val cneg">${dist.NEGATIVO || 0}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-lbl">Neutros</div>
+      <div class="stat-val cneu">${dist.NEUTRO || 0}</div>
+    </div>
+  `;
+}
+
+async function delRow(id, btn) {
+  try {
+    await fetch(`${API}/api/history/${id}`, { method: 'DELETE' });
+    btn.closest('tr').style.opacity = '0';
+    btn.closest('tr').style.transition = 'opacity .3s';
+    setTimeout(() => btn.closest('tr').remove(), 300);
+  } catch {}
+}
+
+function jumpTo(ticker) {
+  goTab('analyze');
+  document.getElementById('ticker-input').value = ticker;
+  doAnalyze();
+}
+
+/* ─── TAPE ─── */
+function buildTape() {
+  const items = [
+    { t:'PETR4',p:'38.42',d:'+1.24%',up:true },
+    { t:'VALE3',p:'61.10',d:'-0.87%',up:false },
+    { t:'ITUB4',p:'34.55',d:'+0.43%',up:true },
+    { t:'BBAS3',p:'27.90',d:'+0.71%',up:true },
+    { t:'WEGE3',p:'52.80',d:'-0.32%',up:false },
+    { t:'MXRF11',p:'10.14',d:'+0.10%',up:true },
+    { t:'HGLG11',p:'155.60',d:'+0.52%',up:true },
+    { t:'IBOV',p:'131.240',d:'+0.38%',up:true },
+    { t:'RENT3',p:'46.20',d:'-1.10%',up:false },
+    { t:'KNRI11',p:'140.30',d:'+0.22%',up:true },
+  ];
+  // duplicate for seamless loop
+  const full = [...items, ...items];
+  document.getElementById('tape').innerHTML = full.map(i =>
+    `<div class="ti">
+      <b>${i.t}</b>
+      <span>R$ ${i.p}</span>
+      <span class="${i.up?'up':'dn'}">${i.d}</span>
+    </div>`
+  ).join('');
+}
+
+/* ─── HEALTH ─── */
+async function checkHealth() {
+  try {
+    const res = await fetch(`${API}/api/health`, { signal: AbortSignal.timeout(3000) });
+    if (res.ok) {
+      document.getElementById('sdot').className = 'sdot on';
+      document.getElementById('status-txt').textContent = 'backend online';
+    } else throw new Error();
+  } catch {
+    document.getElementById('sdot').className = 'sdot off';
+    document.getElementById('status-txt').textContent = 'backend offline';
+  }
+}
+
+/* ─── UTILS ─── */
+function setLoading(on) {
+  isLoading = on;
+  document.getElementById('loading-wrap').classList.toggle('hidden', !on);
+  document.getElementById('btn-go').disabled = on;
+  document.getElementById('ticker-input').disabled = on;
+  document.querySelectorAll('.chip').forEach(chip => {
+    chip.style.pointerEvents = on ? 'none' : 'auto';
+    chip.style.opacity = on ? '0.5' : '1';
+  });
+}
+function showError(title, msg) {
+  document.getElementById('err-title').textContent = title;
+  document.getElementById('err-msg').textContent = msg;
+  document.getElementById('error-wrap').classList.remove('hidden');
+}
+function hideError() { document.getElementById('error-wrap').classList.add('hidden'); }
+function setText(id, v) { document.getElementById(id).textContent = v; }
+function esc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function fmtNum(n) {
+  if (n >= 1e9) return (n/1e9).toFixed(1) + 'B';
+  if (n >= 1e6) return (n/1e6).toFixed(1) + 'M';
+  if (n >= 1e3) return (n/1e3).toFixed(0) + 'K';
+  return String(n);
+}
+
+/* ─── INIT ─── */
+buildTape();
+checkHealth();
+setInterval(checkHealth, 15000);
+</script>
+</body>
+</html>
